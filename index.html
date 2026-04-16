@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BMI 計算器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+      referrerpolicy="no-referrer"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  </head>
+  <body class="min-h-screen bg-gray-100">
+    <main class="min-h-screen flex items-center justify-center px-4 py-10">
+      <section class="w-full max-w-lg">
+        <div class="bg-white rounded-2xl shadow-lg p-6 sm:p-8">
+          <header class="text-center">
+            <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">BMI 計算器</h1>
+            <p class="mt-2 text-sm text-gray-600">輸入身高與體重，立即計算健康狀態</p>
+          </header>
+
+          <div class="mt-6 space-y-4">
+            <div>
+              <label for="heightCm" class="block text-sm font-medium text-gray-800">身高（cm）</label>
+              <input
+                id="heightCm"
+                type="number"
+                inputmode="decimal"
+                step="0.1"
+                min="1"
+                placeholder="例如：170"
+                class="mt-1 w-full rounded-xl border border-gray-200 px-4 py-3 text-gray-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+              />
+            </div>
+
+            <div>
+              <label for="weightKg" class="block text-sm font-medium text-gray-800">體重（kg）</label>
+              <input
+                id="weightKg"
+                type="number"
+                inputmode="decimal"
+                step="0.1"
+                min="1"
+                placeholder="例如：65"
+                class="mt-1 w-full rounded-xl border border-gray-200 px-4 py-3 text-gray-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+              />
+            </div>
+
+            <div class="pt-2">
+              <button
+                id="calcBtn"
+                type="button"
+                class="w-full rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-200 active:bg-blue-800"
+              >
+                <span class="inline-flex items-center justify-center gap-2">
+                  <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                  <span>計算 BMI</span>
+                </span>
+              </button>
+            </div>
+
+            <p id="errorMsg" class="hidden text-sm font-medium text-red-600"></p>
+
+            <div id="resultBox" class="hidden mt-2 rounded-xl border border-gray-100 bg-gray-50 p-4">
+              <div class="flex flex-col gap-2">
+                <div class="text-sm text-gray-700">
+                  <span class="font-semibold text-gray-900">BMI：</span>
+                  <span id="bmiValue" class="font-semibold text-gray-900">-</span>
+                </div>
+                <div class="text-sm text-gray-700">
+                  <span class="font-semibold text-gray-900">健康狀態：</span>
+                  <span id="healthStatus" class="font-semibold text-gray-900">-</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="mt-4 text-center text-xs text-gray-500">
+          BMI = 體重(kg) /（身高(m)^2）
+        </footer>
+      </section>
+    </main>
+
+    <script>
+      const heightEl = document.getElementById('heightCm');
+      const weightEl = document.getElementById('weightKg');
+      const calcBtn = document.getElementById('calcBtn');
+      const errorMsgEl = document.getElementById('errorMsg');
+      const resultBoxEl = document.getElementById('resultBox');
+      const bmiValueEl = document.getElementById('bmiValue');
+      const healthStatusEl = document.getElementById('healthStatus');
+
+      function setError(message) {
+        errorMsgEl.textContent = message;
+        errorMsgEl.classList.remove('hidden');
+        resultBoxEl.classList.add('hidden');
+
+        // 使用 SweetAlert2 顯示紅色叉叉錯誤提示（不使用原生 alert()）
+        if (window.Swal && typeof window.Swal.fire === 'function') {
+          window.Swal.fire({
+            icon: 'error',
+            title: '輸入錯誤',
+            text: message,
+            confirmButtonText: '確認',
+            confirmButtonColor: '#dc2626', // red-600
+          });
+        }
+      }
+
+      function getStatus(bmi) {
+        if (bmi < 18.5) return '體重過輕';
+        if (bmi < 24.9) return '正常';
+        if (bmi < 30) return '過重';
+        return '肥胖';
+      }
+
+      function parsePositiveNumber(value) {
+        // 允許輸入像 "170" 或 "170.5"，拒絕空字串、非數字、<= 0
+        if (value === null || value === undefined) return NaN;
+        const v = String(value).trim();
+        if (!v) return NaN;
+        const n = Number(v);
+        return Number.isFinite(n) && n > 0 ? n : NaN;
+      }
+
+      calcBtn.addEventListener('click', () => {
+        const heightCmRaw = heightEl.value;
+        const weightKgRaw = weightEl.value;
+
+        const heightCm = parsePositiveNumber(heightCmRaw);
+        const weightKg = parsePositiveNumber(weightKgRaw);
+
+        if (!Number.isFinite(heightCm) || !Number.isFinite(weightKg)) {
+          setError('請輸入有效的身高與體重數值（需為大於 0 的數字）。');
+          return;
+        }
+
+        const heightM = heightCm / 100;
+        if (heightM <= 0) {
+          setError('身高換算後無效，請重新輸入。');
+          return;
+        }
+
+        const bmi = weightKg / (heightM * heightM);
+        if (!Number.isFinite(bmi)) {
+          setError('計算失敗，請確認輸入是否正確。');
+          return;
+        }
+
+        const bmiRounded = Math.round(bmi * 10) / 10; // 小數點後一位
+        bmiValueEl.textContent = bmiRounded.toFixed(1);
+        healthStatusEl.textContent = getStatus(bmiRounded);
+
+        errorMsgEl.classList.add('hidden');
+        resultBoxEl.classList.remove('hidden');
+      });
+    </script>
+  </body>
+</html>
